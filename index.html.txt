@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EMDR Clinical Navigator</title>
+    <style>
+        :root {
+            --bg-main: #121214;
+            --bg-surface: #1e1e24;
+            --bg-surface-hover: #2a2a32;
+            --primary: #818cf8;
+            --primary-dark: #4f46e5;
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --border: #374151;
+            --success: #34d399;
+            --warning: #fbbf24;
+            --danger: #f87171;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            padding: 12px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        /* App Bar & Patient Header */
+        .app-header {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .patient-info h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .patient-info p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button:hover { background: var(--primary-dark); }
+        
+        button.secondary {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        button.secondary:hover { background: var(--bg-surface-hover); }
+
+        button.danger { background: var(--danger); }
+        button.danger:hover { background: #b91c1c; }
+
+        /* Global Settings Panel */
+        .settings-panel {
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 12px;
+            display: none;
+        }
+
+        .settings-panel.active { display: block; }
+
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .setting-item:last-child { border-bottom: none; }
+
+        /* Toggle Switch */
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 46px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: var(--border);
+            transition: .3s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .3s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: var(--success); }
+        input:checked + .slider:before { transform: translateX(22px); }
+
+        /* Horizontal Scrollable Tabs */
+        .tabs-container {
+            overflow-x: auto;
+            white-space: nowrap;
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+            padding-bottom: 4px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-btn {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Workspace & Phase Content */
+        .workspace {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            min-height: 350px;
+        }
+
+        .phase-content { display: none; }
+        .phase-content.active { display: block; }
+
+        .phase-title {
+            font-size: 1.15rem;
+            margin-bottom: 12px;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 6px;
+        }
+
+        .protocol-guide {
+            background: rgba(129, 140, 248, 0.08);
+            border-right: 4px solid var(--primary);
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            margin-bottom: 14px;
+            color: #c7d2fe;
+        }
+
+        /* Form Controls */
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        textarea, input[type="text"], select {
+            width: 100%;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            resize: vertical;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* Checkboxes Custom */
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-main);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--success);
+        }
+
+        /* Scale Selector (SUD / VoC) */
+        .scale-container {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding: 4px 0;
+        }
+
+        .scale-box {
+            flex: 1;
+            min-width: 38px;
+            height: 38px;
+            background: var(--bg-main);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .scale-box.selected {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        /* Supervisor Live Card */
+        .supervisor-card {
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px dashed var(--warning);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 14px;
+        }
+
+        .supervisor-title {
+            color: var(--warning);
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Toasts Center */
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast {
+            background: #2e2e38;
+            border-right: 4px solid var(--primary);
+            color: var(--text-main);
+            padding: 12px 16px;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            pointer-events: auto;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Modal Dialog */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 10000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 400px;
+            width: 100%;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Toast Container for Real-time AI Feedback -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Safety Reset Modal -->
+    <div class="modal" id="resetModal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 10px; color: var(--danger);">אזהרת מחיקה</h3>
+            <p>האם אתה בטוח שברצונך לאפס את כל נתוני הסשן הנוכחי? פעולה זו תמחק את המידע שהוקלד.</p>
+            <div class="modal-actions">
+                <button class="secondary" onclick="closeResetModal()">ביטול</button>
+                <button class="danger" onclick="confirmReset()">אפס חומרים</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- App Header -->
+    <div class="app-header">
+        <div class="top-row">
+            <div class="patient-info">
+                <h1 id="activePatientTitle">אבי, בן 34</h1>
+                <p id="activePatientDesc">פרוטוקול טראומת תאונת דרכים • סנכרון: מקומי בלבד</p>
+            </div>
+            <div class="header-actions">
+                <button class="secondary" onclick="toggleSettings()">הגדרות מערכת</button>
+                <button class="secondary danger" onclick="openResetModal()">איפוס סשן</button>
+            </div>
+        </div>
+
+        <!-- Simulated Drive Sync Status Bar -->
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; background: var(--bg-main); padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border);">
+            <span id="driveStatusText" style="color: var(--text-muted);">נתיב ענן: לא מחובר ל-Google Drive</span>
+            <button class="secondary" style="padding: 4px 8px; font-size: 0.75rem;" id="btnDriveSync" onclick="simulateDriveConnect()">חבר דרייב</button>
+        </div>
+
+        <!-- Hidden Settings Menu Toggleable -->
+        <div class="settings-panel" id="settingsPanel">
+            <h3 style="font-size: 1rem; margin-bottom: 8px; color: var(--primary);">העדפות קליניות למטפל</h3>
+            <div class="setting-item">
+                <div>
+                    <div style="font-weight:600; font-size:0.9rem;">ליווי סופרוויז'ן ואינטגרציית AI</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">הצג תובנות, התראות קוגניטיביות וטיפים קליניים ברקע</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="chkAiGuidance" checked onchange="updateSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="setting-item">
+                <div>
+                    <div style="font-weight:600; font-size:0.9rem;">מצב מחברת קומפקטי (מומחה)</div>
+                    <div style="font-size:0.8rem; color:var(--text-muted);">הסתר את הנחיות הפרוטוקול הבסיסיות והצג רק שדות קלט</div>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="chkCompactMode" onchange="updateSettings()">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step Navigation Tabs (Horizontal Scrollable) -->
+    <div class="tabs-container">
+        <button class="tab-btn active" onclick="switchTab(1)">1. היסטוריה</button>
+        <button class="tab-btn" onclick="switchTab(2)">2. הכנה</button>
+        <button class="tab-btn" onclick="switchTab(3)">3. הערכה</button>
+        <button class="tab-btn" onclick="switchTab(4)">4. הקהיה</button>
+        <button class="tab-btn" onclick="switchTab(5)">5. התקנה</button>
+        <button class="tab-btn" onclick="switchTab(6)">6. סריקת גוף</button>
+        <button class="tab-btn" onclick="switchTab(7)">7. סגירה</button>
+        <button class="tab-btn" onclick="switchTab(8)">8. הערכה מחדש</button>
+    </div>
+
+    <!-- Main Active Workspace Container -->
+    <div class="workspace">
+        
+        <!-- Phase 1: History -->
+        <div class="phase-content active" id="phase1">
+            <div class="phase-title">שלב 1: היסטוריה ותוכנית טיפול</div>
+            <div class="protocol-guide-text protocol-guide">
+                ערוך המשגה קלינית מלאה של המקרה. זהה את אירועי המקור (Touchstone), הטריגרים בהווה והמטרות לעתיד.
+            </div>
+            <div class="form-group">
+                <label>תיעוד היסטוריית המטופל ותוכנית הטיפול:</label>
+                <textarea id="txtHistory" rows="6" placeholder="הקלד כאן נקודות מפתח בהיסטוריה הקלינית..."></textarea>
+            </div>
+            <button onclick="analyzeHistory()">אנליזה קלינית של המודל</button>
+            <div id="historyAnalysisResult" style="margin-top:12px;"></div>
+        </div>
+
+        <!-- Phase 2: Preparation -->
+        <div class="phase-content" id="phase2">
+            <div class="phase-title">שלב 2: הכנה ומיומנויות ויסות</div>
+            <div class="protocol-guide-text protocol-guide">
+                ודא מוכנות המטופל לעיבוד. יש לבסס את חלון הסבילות ולתרגל טכניקות קרקוע.
+            </div>
+            <label style="margin-bottom: 10px;">רובריקות חובה לפני מעבר לשלב 3:</label>
+            <div class="checkbox-item">
+                <input type="checkbox" id="chkRationale" checked>
+                <div>
+                    <strong>הסבר הרציונל</strong>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">המטופל מבין את מנגנון ה-AIP ופעולת הגירוי הדו-צדדי (BLS).</p>
+                </div>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="chkSafePlace" checked>
+                <div>
+                    <strong>מקום בטוח / משאב מבוסס</strong>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">הותקן משאב חיובי יציב (Safe/Calm Place) עם סימן זיהוי.</p>
+                </div>
+            </div>
+            <div class="checkbox-item">
+                <input type="checkbox" id="chkStopSignal">
+                <div>
+                    <strong>סימן עצור מוסכם</strong>
+                    <p style="font-size:0.8rem; color:var(--text-muted);">נקבע סימן פיזי ברור לעצירת הגירוי במידת הצורך.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase 3: Assessment -->
+        <div class="phase-content" id="phase3">
+            <div class="phase-title">שלב 3: הערכה (Assessment)</div>
+            <div class="protocol-guide-text protocol-guide">
+                הגדרת מרכיבי זיכרון המטרה לצורך הפעלת הרשת הנוירולוגית הרלוונטית.
+            </div>
+            <div class="form-group">
+                <label>1. תמונת מטרה (Target Image):</label>
+                <input type="text" id="inputTarget" value="התנגשות חזיתית עם המשאית, הפנסים הבוהקים בחושך.">
+            </div>
+            <div class="form-group">
+                <label>2. קוגניציה שלילית (NC):</label>
+                <input type="text" id="inputNc" value="אני חסר אונים">
+            </div>
+            <div class="form-group">
+                <label>3. קוגניציה חיובית (PC):</label>
+                <input type="text" id="inputPc" value="אני בטוח עכשיו">
+            </div>
+            <div class="form-group">
+                <label>4. מידת האמונה ב-PC ‏(VoC 1-7):</label>
+                <div class="scale-container" id="vocScale"></div>
+            </div>
+            <div class="form-group">
+                <label>5. רגש נוכחי ולוקליזציה בגוף:</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="inputEmotion" value="פחד מציף, מחנק" style="flex:1;" placeholder="רגש">
+                    <input type="text" id="inputLocation" value="לחץ כבד במרכז החזה" style="flex:1;" placeholder="מיקום בגוף">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>6. רמת מצוקה נוכחית (SUD 0-10):</label>
+                <div class="scale-container" id="sudScale"></div>
+            </div>
+            <button onclick="validateCognitions()">בדוק הלימת קוגניציות</button>
+            <div id="cognitionAlertZone"></div>
+        </div>
+
+        <!-- Phase 4: Desensitization -->
+        <div class="phase-content" id="phase4">
+            <div class="phase-title">שלב 4: הקהיה (Desensitization)</div>
+            <div class="protocol-guide-text protocol-guide">
+                ניהול חופשי וזורם של ה-BLS. רשום את האסוציאציות שעולות באופן טבעי. בדוק SUD רק כשהערוץ מתרוקן או כשיש תקיעות.
+            </div>
+            
+            <div class="form-group" style="background: var(--bg-main); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom:14px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <strong style="font-size:0.9rem;">מצב קושי או תקיעות בערוץ (Looping / Blocking)</strong>
+                        <div style="font-size:0.75rem; color:var(--text-muted);">הפעל ידנית כדי להעלות פתרונות והתערבויות קוגניטיביות (Cognitive Interweaves)</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" id="chkStuckState" onchange="toggleStuckState()">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="stuckAdvisorZone"></div>
+
+            <div class="form-group">
+                <label>יומן מעקב אסוציאציות חופשי (לאחר כל סט BLS):</label>
+                <textarea id="txtBlsLog" rows="5" placeholder="המטופל מדווח: 'אני מרגיש את הדפיקות לב שלי ומריח שוב את העשן...'"></textarea>
+            </div>
+            
+            <div style="display:flex; gap:8px;">
+                <button class="secondary" onclick="addSudMeasurement()">+ הוסף מדד SUD יזום</button>
+                <button onclick="saveBlsSet()">תעד סט אסוציאטיבי</button>
+            </div>
+
+            <div id="blsHistoryLog" style="margin-top:14px; max-height:180px; overflow-y:auto;"></div>
+        </div>
+
+        <!-- Phases 5-8: Placeholders for single file integrity -->
+        <div class="phase-content" id="phase5">
+            <div class="phase-title">שלב 5: התקנה (Installation)</div>
+            <div class="protocol-guide-text protocol-guide">קישור הקוגניציה החיובית (PC) לזיכרון המקור כאשר ה-SUD הגיע ל-0 (או 1 במקרים מוצדקים).</div>
+            <p style="color:var(--text-muted);">כאשר רמת ה-SUD יציבה על 0, בקש מהמטופל לחשוב על אירוע המקור יחד עם ה-PC ותפעל סטים קצרים של BLS כדי לחזק את ה-VoC לרמה של 7.</p>
+        </div>
+        <div class="phase-content" id="phase6">
+            <div class="phase-title">שלב 6: סריקת גוף (Body Scan)</div>
+            <p style="color:var(--text-muted);">בקש מהמטופל לעצום עיניים ולסרוק את הגוף מכף רגל ועד ראש תוך כדי החזקת זיכרון המקור והקוגניציה החיובית. אם עולה מתח, בצע סטים של BLS.</p>
+        </div>
+        <div class="phase-content" id="phase7">
+            <div class="phase-title">שלב 7: סגירה (Closure)</div>
+            <p style="color:var(--text-muted);">החזרת המטופל לאיזון מלא בסוף הסשן. אם העיבוד לא הושלם (Incomplete Session), יש להפעיל פרוטוקול סגירה מיוחד ולחזק משאבי הגנה ומקום בטוח.</p>
+        </div>
+        <div class="phase-content" id="phase8">
+            <div class="phase-title">שלב 8: הערכה מחדש (Re-evaluation)</div>
+            <p style="color:var(--text-muted);">מתבצע בתחילת המפגש הבא. בדיקה האם השינויים האדפטיביים נשמרו, ובחינת הערוצים שעלו במהלך השבוע החולף.</p>
+        </div>
+
+    </div>
+    <script>
+    // ═══════════════════════════════════════════════════════════
+    // Clinical State Management
+    // ═══════════════════════════════════════════════════════════
+    let state = {
+        currentPhase: 1,
+        selectedSud: 7, // ברירת מחדל לסימולציה של אבי
+        selectedVoc: 3, 
+        settings: {
+            aiGuidance: true,
+            compactMode: false
+        },
+        driveConnected: false,
+        blsSets: []
+    };
+
+    // אתחול המערכת בהרצה ראשונית
+    document.addEventListener("DOMContentLoaded", function() {
+        buildScales();
+        updateSettings();
+        
+        // טעינת נתונים ראשונית להמחשה (אבי)
+        document.getElementById('txtHistory').value = "אבי, בן 34, הגיע בעקבות תאונת דרכים קשה לפני כחצי שנה (התנגשות חזיתית עם משאית בכביש מהיר). מדווח על פלאשבקים יומיומיים של הפנסים הבוהקים, הימנעות מוחלטת מנהיגה בלילה, ודפיקות לב מואצות בכל פעם ששומע חריקת בלמים. רשת אסוציאטיבית חסומה בעיקר סביב תמה של אובדן שליטה וסכנת חיים.";
+    });
+
+    // ═══════════════════════════════════════════════════════════
+    // UI & Navigation Controls
+    // ═══════════════════════════════════════════════════════════
+    function switchTab(phaseNum) {
+        state.currentPhase = phaseNum;
+        
+        // עדכון כפתורי הניווט
+        const tabs = document.querySelectorAll('.tab-btn');
+        tabs.forEach((tab, index) => {
+            if (index + 1 === phaseNum) {
+                tab.classList.add('active');
+            } else {
+                tab.classList.remove('active');
+            }
+        });
+
+        // הצגת התוכן המתאים
+        const contents = document.querySelectorAll('.phase-content');
+        contents.forEach((content) => {
+            content.classList.remove('active');
+        });
+        
+        const activeContent = document.getElementById(`phase${phaseNum}`);
+        if (activeContent) {
+            activeContent.classList.add('active');
+        } else {
+            // הגנה למקרה של שלבים ריקים (5-8) - מציג חיווי כללי
+            showToast(`מעבר לשלב ${phaseNum} בפרוטוקול`);
+        }
+    }
+
+    function toggleSettings() {
+        const panel = document.getElementById('settingsPanel');
+        panel.classList.toggle('active');
+    }
+
+    function updateSettings() {
+        state.settings.aiGuidance = document.getElementById('chkAiGuidance').checked;
+        state.settings.compactMode = document.getElementById('chkCompactMode').checked;
+
+        // התאמת ממשק - מצב קומפקטי מסתיר הנחיות בסיסיות
+        const guides = document.querySelectorAll('.protocol-guide-text');
+        guides.forEach(g => {
+            g.style.display = state.settings.compactMode ? 'none' : 'block';
+        });
+
+        // התאמת ממשק - כיבוי או הפעלת סופרוויז'ן AI
+        const supervisorCards = document.querySelectorAll('.supervisor-card');
+        supervisorCards.forEach(c => {
+            c.style.display = state.settings.aiGuidance ? 'block' : 'none';
+        });
+
+        if (state.settings.compactMode) {
+            showToast("מצב קומפקטי פעיל - הנחיות בסיס הוסרו");
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // SUD & VoC Scale Builders
+    // ═══════════════════════════════════════════════════════════
+    function buildScales() {
+        // בניית סקאלת SUD (0-10)
+        const sudContainer = document.getElementById('sudScale');
+        sudContainer.innerHTML = '';
+        for (let i = 0; i <= 10; i++) {
+            const box = document.createElement('div');
+            box.className = `scale-box ${i === state.selectedSud ? 'selected' : ''}`;
+            box.innerText = i;
+            box.onclick = function() {
+                document.querySelectorAll('#sudScale .scale-box').forEach(b => b.classList.remove('selected'));
+                box.classList.add('selected');
+                state.selectedSud = i;
+                if (state.settings.aiGuidance && i > 5) {
+                    showToast(`רמת מצוקה גבוהה (${i}). ודא שחלון הסבילות מוגן.`);
+                }
+            };
+            sudContainer.appendChild(box);
+        }
+
+        // בניית סקאלת VoC (1-7)
+        const vocContainer = document.getElementById('vocScale');
+        vocContainer.innerHTML = '';
+        for (let i = 1; i <= 7; i++) {
+            const box = document.createElement('div');
+            box.className = `scale-box ${i === state.selectedVoc ? 'selected' : ''}`;
+            box.innerText = i;
+            box.onclick = function() {
+                document.querySelectorAll('#vocScale .scale-box').forEach(b => b.classList.remove('selected'));
+                box.classList.add('selected');
+                state.selectedVoc = i;
+            };
+            vocContainer.appendChild(box);
+        }
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // Advanced Clinical AI Logic (Supervisor Simulation)
+    // ═══════════════════════════════════════════════════════════
+    
+    // שלב 1: ניתוח והמשגת מקרה אוטומטית
+    function analyzeHistory() {
+        const resultZone = document.getElementById('historyAnalysisResult');
+        const historyText = document.getElementById('txtHistory').value;
+        
+        if (!historyText.trim()) {
+            resultZone.innerHTML = `<div style="color:var(--danger); font-size:0.9rem;">אנא הקלד טקסט היסטוריה תחילה.</div>`;
+            return;
+        }
+
+        resultZone.innerHTML = `
+            <div class="supervisor-card" style="background: rgba(129, 140, 248, 0.1); border-color: var(--primary);">
+                <div class="supervisor-title" style="color: var(--primary);">🧠 המשגה קלינית מבוססת AIP (הצעה לסופרוויז'ן):</div>
+                <p style="font-size:0.9rem; margin-top:6px;"><strong>תמה מרכזית מזוהה:</strong> אובדן שליטה / חוסר אונים קיומי (ציר השליטה והביטחון).</p>
+                <p style="font-size:0.9rem; margin-top:4px;"><strong>ערוצי עיבוד מומלצים לשלב 3:</strong></p>
+                <ul style="margin-right:20px; font-size:0.875rem; margin-top:4px;">
+                    <li>קוגניציה שלילית פוטנציאלית: "אני בסכנה", "אני חסר אונים".</li>
+                    <li>קוגניציה חיובית מטרתית: "אני בטוח עכשיו", "אני יכול לנהל את זה".</li>
+                </ul>
+            </div>
+        `;
+        showToast("המשגת מודל AIP הופקה בהצלחה");
+    }
+
+    // שלב 3: בדיקת התאמה והלימה בין NC ל-PC (ציר תמטי)
+    function validateCognitions() {
+        const nc = document.getElementById('inputNc').value.trim();
+        const pc = document.getElementById('inputPc').value.trim();
+        const alertZone = document.getElementById('cognitionAlertZone');
+
+        if (!state.settings.aiGuidance) return;
+
+        // סימולציית בדיקת הלימה מתוחכמת (כמו במקרה של אבי: חסר אונים מול בטוח)
+        if (nc.includes("אונים") && pc.includes("בטוח")) {
+            alertZone.innerHTML = `
+                <div class="supervisor-card">
+                    <div class="supervisor-title">⚠️ הערת סופרוויזר - חוסר הלימה בציר הקוגניטיבי:</div>
+                    <p style="font-size:0.875rem; margin-top:4px;">
+                        הקוגניציה השלילית ממוקדת ב<strong>שליטה</strong> ("חוסר אונים"), בעוד החיובית ממוקדת ב<strong>ביטחון</strong> ("בטוח"). 
+                        כדי למנוע תקיעות בעיבוד, מומלץ ליישר אותן לאותו ציר:
+                    </p>
+                    <div style="background:var(--bg-main); padding:8px; border-radius:6px; margin-top:6px; font-size:0.85rem;">
+                        <strong>אופציה מיושרת מוצעת:</strong><br>
+                        NC: "אני חסר אונים" &larr;&rarr; PC: "אני בשליטה עכשיו" (או "יש לי בחירה עכשיו").
+                    </div>
+                </div>
+            `;
+            showToast("נמצא חוסר הלימה קוגניטיבי פוטנציאלי");
+        } else {
+            alertZone.innerHTML = `
+                <div class="supervisor-card" style="border-color: var(--success); background: rgba(52, 211, 153, 0.08);">
+                    <div class="supervisor-title" style="color: var(--success);">✓ הקוגניציות מיושרות היטב:</div>
+                    <p style="font-size:0.875rem; margin-top:4px;">שתי הקוגניציות יושבות על ציר תמטי אחיד ומאפשרות תנועה אדפטיבית חופשית ברשת הנוירולוגית.</p>
+                </div>
+            `;
+            showToast("הקוגניציות נבדקו ונמצאו תקינות");
+        }
+    }
+
+    // שלב 4: ניהול חסמים והתערבויות קוגניטיביות (Cognitive Interweaves)
+    function toggleStuckState() {
+        const isStuck = document.getElementById('chkStuckState').checked;
+        const advisorZone = document.getElementById('stuckAdvisorZone');
+
+        if (isStuck && state.settings.aiGuidance) {
+            advisorZone.innerHTML = `
+                <div class="supervisor-card" style="background: rgba(248, 113, 113, 0.08); border-color: var(--danger);">
+                    <div class="supervisor-title" style="color: var(--danger);">🔄 ארגז כלים להתערבות קוגניטיבית (Interweave) - העיבוד תקוע:</div>
+                    <p style="font-size:0.85rem; margin-bottom:6px;">נראה כי האסוציאציה בלולאה או חסומה. בחר אסטרטגיית התערבות עדינה (שפירו / קנייפ):</p>
+                    
+                    <div style="display:flex; flex-direction:column; gap:6px; font-size:0.85rem;">
+                        <div style="background:var(--bg-main); padding:8px; border-radius:6px; border-right:3px solid var(--warning);">
+                            <strong>אינטרוויב ביטחון/הגנה (Safety):</strong> "מה ידוע לך היום, כאן בחדר, שאז בכביש לא ידעת?"
+                        </div>
+                        <div style="background:var(--bg-main); padding:8px; border-radius:6px; border-right:3px solid var(--primary);">
+                            <strong>אינטרוויב שליטה/אחריות (Control):</strong> "כשאתה מסתכל על זה עכשיו, האם למבוגר שהיית היתה שליטה על המשאית שהחליקה?"
+                        </div>
+                    </div>
+                </div>
+            `;
+            showToast("הצעות אינטרוויב קליניות נטענו לשירותך");
+        } else {
+            advisorZone.innerHTML = '';
+        }
+    }
+
+    // תיעוד סט אסוציאטיבי ושמירה בלוג
+    function saveBlsSet() {
+        const logText = document.getElementById('txtBlsLog').value.trim();
+        if (!logText) {
+            showToast("אנא הקלד תיאור קצר לאסוציאציה לפני התיעוד");
+            return;
+        }
+
+        state.blsSets.push({
+            timestamp: new Date().toLocaleTimeString('he-IL', {hour: '2-digit', minute:'2-digit', second:'2-digit'}),
+            text: logText,
+            sud: state.selectedSud
+        });
+
+        // עדכון תצוגת ההיסטוריה של הסטים
+        const historyZone = document.getElementById('blsHistoryLog');
+        let html = '<label style="font-size:0.8rem; color:var(--text-muted);">סטים שתועדו בסשן הנוכחי:</label>';
+        
+        state.blsSets.slice().reverse().forEach((set, index) => {
+            html += `
+                <div style="background: var(--bg-main); padding: 8px; border-radius: 6px; border: 1px solid var(--border); margin-top:6px; font-size:0.85rem;">
+                    <div style="display:flex; justify-content:space-between; color:var(--primary); font-size:0.75rem; margin-bottom:2px;">
+                        <span>סט #${state.blsSets.length - index} [${set.timestamp}]</span>
+                        <span>SUD: ${set.sud}</span>
+                    </div>
+                    <div>${set.text}</div>
+                </div>
+            `;
+        });
+
+        historyZone.innerHTML = html;
+        document.getElementById('txtBlsLog').value = ''; // איפוס תיבת הקלט
+        showToast("הסט תועד בהצלחה במחברת");
+
+        // מנגנון אוטומטי המזהה חזרתיות (אם רשם מעל 2 סטים ללא שינוי, מקפיץ עצה)
+        if (state.blsSets.length >= 3 && state.settings.aiGuidance) {
+            showToast("💡 רצף סטים ארוך זוהה: שקול לבדוק אם הערוץ התרוקן או דורש אינטרוויב");
+        }
+    }
+
+    function addSudMeasurement() {
+        showToast("מדד SUD יזום: בקש מהמטופל לדרג מ-0 עד 10 מה הוא מרגיש כעת כשחוזר לזיכרון.");
+    }
+
+    // ═══════════════════════════════════════════════════════════
+    // Storage, Reset & Infrastructure Simulations
+    // ═══════════════════════════════════════════════════════════
+    function simulateDriveConnect() {
+        const btn = document.getElementById('btnDriveSync');
+        const text = document.getElementById('driveStatusText');
+
+        if (!state.driveConnected) {
+            state.driveConnected = true;
+            btn.innerText = "נתק דרייב";
+            btn.classList.add('danger');
+            text.innerText = "נתיב ענן פעיל: Google Drive/EMDR_Navigator/patients/אבי.json";
+            text.style.color = "var(--success)";
+            showToast("🛡️ מחובר לחשבון Google Drive שלך (תואם HIPAA/GDPR)");
+        } else {
+            state.driveConnected = false;
+            btn.innerText = "חבר דרייב";
+            btn.classList.remove('danger');
+            text.innerText = "נתיב ענן: לא מחובר ל-Google Drive";
+            text.style.color = "var(--text-muted)";
+            showToast("החיבור לענן הופסק. המידע נשמר מקומית בלבד.");
+        }
+    }
+
+    function openResetModal() {
+        document.getElementById('resetModal').classList.add('active');
+    }
+
+    function closeResetModal() {
+        document.getElementById('resetModal').classList.remove('active');
+    }
+
+    function confirmReset() {
+        // איפוס שדות הטקסט והסטייט ללא מחיקת תיקיות קבועות
+        document.getElementById('txtHistory').value = '';
+        document.getElementById('txtBlsLog').value = '';
+        document.getElementById('inputTarget').value = '';
+        document.getElementById('inputNc').value = '';
+        document.getElementById('inputPc').value = '';
+        document.getElementById('inputEmotion').value = '';
+        document.getElementById('inputLocation').value = '';
+        document.getElementById('chkStopSignal').checked = false;
+        document.getElementById('chkStuckState').checked = false;
+        state.blsSets = [];
+        
+        document.getElementById('blsHistoryLog').innerHTML = '';
+        document.getElementById('stuckAdvisorZone').innerHTML = '';
+        document.getElementById('cognitionAlertZone').innerHTML = '';
+        document.getElementById('historyAnalysisResult').innerHTML = '';
+        
+        closeResetModal();
+        switchTab(1);
+        showToast("🔄 הסשן אופס בצורה בטוחה. נתוני המטופל הקבועים נשמרו.");
+    }
+
+    // מערכת הודעות צפות (Toast Messages) ידידותית למובייל
+    function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = `
+            <span>${message}</span>
+            <span style="margin-right:10px; cursor:pointer; opacity:0.6;" onclick="this.parentElement.remove()">&times;</span>
+        `;
+        container.appendChild(toast);
+
+        // הסרה אוטומטית כעבור 4 שניות
+        setTimeout(() => {
+            if (toast.parentElement) {
+                toast.remove();
+            }
+        }, 4000);
+    }
+</script>
+</body>
+</html>
